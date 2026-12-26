@@ -13,50 +13,32 @@
 //   - ลบ useEffect และ state 3 ตัว ใช้ useQuery({ queryKey: ["items"], queryFn: getItems })
 //
 // CP3 ใส่ <AddForm /> เหนือบรรทัดสรุป แล้วเขียน mutation ใน AddForm.tsx และ EquipmentRow.tsx
-
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getItems } from "./api";
+import { AddForm } from "./components/AddForm";
 import { EquipmentList } from "./components/EquipmentList";
 import { listAvailable } from "./domain/borrowRules";
-import type { Equipment } from "./types";
 
 export default function App() {
-  const [items, setItems] = useState<Equipment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const {
+    data: items = [],
+    isPending,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["items"],
+    queryFn: ({ signal }) => getItems(signal),
+  });
 
-  useEffect(() => {
-    let active = true;
-
-    async function load() {
-      setLoading(true);
-      setError("");
-      try {
-        const data = await getItems();
-        if (!active) return;
-        setItems(data);
-      } catch (err) {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : "โหลดไม่สำเร็จ");
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  if (loading) return <p>กำลังโหลด...</p>;
-  if (error) return <p role="alert">{error}</p>;
+  if (isPending) return <p>กำลังโหลด...</p>;
+  if (isError) return <p role="alert">{error.message}</p>;
 
   const availableCount = listAvailable(items).length;
 
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+      <AddForm />
       <p>
         มีอุปกรณ์ {items.length} รายการ · ว่าง {availableCount}
       </p>
